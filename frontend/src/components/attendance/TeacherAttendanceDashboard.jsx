@@ -83,11 +83,18 @@ const TeacherAttendanceDashboard = ({ user }) => {
     useEffect(() => {
         if (selectedRoom) {
             fetchSessions();
-            if (activeTab === 'take') fetchAttendanceForActiveSession();
             if (activeTab === 'report') fetchReport();
             if (activeTab === 'analytics') fetchStats();
         }
     }, [selectedRoom, activeTab]);
+
+    useEffect(() => {
+        if (!selectedRoom || activeTab !== 'take') return;
+        const controller = new AbortController();
+        setAttendanceData([]);
+        fetchAttendanceForActiveSession(controller.signal);
+        return () => controller.abort();
+    }, [selectedRoom, selectedDate, activeTab]);
 
     const fetchSessions = async () => {
         try {
@@ -101,13 +108,19 @@ const TeacherAttendanceDashboard = ({ user }) => {
         }
     };
 
-    const fetchAttendanceForActiveSession = async () => {
+    const fetchAttendanceForActiveSession = async (signal) => {
         try {
-            const currentRoom = rooms.find(r => r._id === selectedRoom);
-            const studentMembers = currentRoom ? (currentRoom.members || []).filter(m => (m.role || 'student').toLowerCase() === 'student' && (m._id || m) !== user._id) : [];
-
-            const res = await fetch(`${API_BASE_URL}/api/attendance/room/${selectedRoom}/date/${selectedDate}`, { credentials: 'include' });
-            const json = await res.json();
+            const options = { credentials: 'include', signal };
+            const [roomResponse, res] = await Promise.all([
+                fetch(`${API_BASE_URL}/api/rooms/${selectedRoom}`, options),
+                fetch(`${API_BASE_URL}/api/attendance/room/${selectedRoom}/date/${selectedDate}`, options)
+            ]);
+            const [roomData, json] = await Promise.all([roomResponse.json(), res.json()]);
+            if (signal.aborted) return;
+            if (!roomResponse.ok || !roomData.room) throw new Error('Could not load the classroom roster.');
+            const studentMembers = (roomData.room.members || []).filter(member =>
+                (member.role || 'student').toLowerCase() === 'student' && (member._id || member) !== user._id
+            );
 
             if (json.success && json.attendance) {
                 const existing = json.attendance;
@@ -139,7 +152,7 @@ const TeacherAttendanceDashboard = ({ user }) => {
                 setAttendanceData(initial);
             }
         } catch (err) {
-            console.error("Failed to fetch active attendance", err);
+            if (err.name !== 'AbortError') console.error("Failed to fetch active attendance", err);
         }
     };
 
@@ -368,7 +381,7 @@ const TeacherAttendanceDashboard = ({ user }) => {
                             <div className="flex items-center gap-2">
                                 <button
                                     onClick={saveAttendance}
-                                    disabled={saving}
+                                    disabled={saving || attendanceData.length === 0}
                                     className="flex items-center gap-2 px-5 py-2 bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-pink-600/25 active:scale-95"
                                 >
                                     <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Save & Sync'}
