@@ -15,9 +15,9 @@ const connectDB = async () => {
     }
 
     if (!cached.promise) {
-        const mongoUri = process.env.MONGO_URI;
+        const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
         if (!mongoUri) {
-            throw new Error("MONGO_URI is not defined. Set the database URI in your environment variables.");
+            throw new Error("Set MONGO_URI or MONGODB_URI in your environment variables.");
         }
 
         const opts = {
