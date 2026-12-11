@@ -26,7 +26,7 @@ const StudentAttendanceDashboard = ({ user }) => {
     const fetchAttendance = async () => {
         try {
             setLoading(true);
-            const res = await fetch(`${API_BASE_URL}/api/attendance/student/me`, { credentials: 'include' });
+            const res = await fetch(`${API_BASE_URL}/api/attendance/student`, { credentials: 'include' });
             const json = await res.json();
             if (json.success) {
                 setData(json);
