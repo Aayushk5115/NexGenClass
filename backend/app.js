@@ -362,5 +362,5 @@ if (!process.env.VERCEL) {
     });
 }
 
-// Export the Express API for Vercel Serverless Functions
-module.exports = app;
+// Export the HTTP server on Vercel so the runtime can route Socket.IO upgrades.
+module.exports = process.env.VERCEL ? server : app;
