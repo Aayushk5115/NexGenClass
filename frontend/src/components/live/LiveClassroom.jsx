@@ -69,6 +69,9 @@ const LiveClassroom = ({ roomId, user, isTeacher }) => {
             const histData = await histRes.json();
             if (histRes.ok && histData.sessions) {
                 setSessionsHistory(histData.sessions);
+                if (res.ok && !data.session) {
+                    setSession(histData.sessions.find((entry) => entry.status === 'scheduled') || null);
+                }
             }
         } catch (e) {
             console.error('Failed to fetch live session:', e);
