@@ -398,9 +398,14 @@ const LiveClassroom = ({ roomId, user, isTeacher }) => {
     };
 
     // Join Session
-    const handleJoinSession = async () => {
+    const handleJoinSession = async ({ useMedia = true } = {}) => {
         try {
-            await initLocalMedia();
+            if (useMedia) {
+                await initLocalMedia();
+            } else {
+                setIsMicOn(false);
+                setIsVideoOn(false);
+            }
             const res = await fetch(`${API_BASE_URL}/api/live-sessions/${session._id}/join`, {
                 method: 'POST',
                 credentials: 'include'
@@ -533,6 +538,13 @@ const LiveClassroom = ({ roomId, user, isTeacher }) => {
                                     className="px-8 py-3.5 bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 text-white rounded-2xl text-xs font-bold shadow-xl shadow-red-500/20 active:scale-95 transition-all flex items-center gap-2 mx-auto"
                                 >
                                     <Play className="w-4 h-4" /> Join Virtual Classroom
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleJoinSession({ useMedia: false })}
+                                    className="text-xs font-semibold text-gray-600 hover:underline dark:text-gray-300"
+                                >
+                                    Join without camera or mic
                                 </button>
                             </div>
                         ) : session?.status === 'scheduled' ? (
