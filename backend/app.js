@@ -65,6 +65,10 @@ const io = new Server(server, {
     }
 });
 
+if (process.env.VERCEL) {
+    app.all("/socket.io/", (req, res) => io.engine.handleRequest(req, res));
+}
+
 // Socket authentication: verify the same JWT used by the REST API (httpOnly cookie, or handshake auth token).
 // Connections without a valid token are still allowed for legacy public features, but they can never
 // join a private user room, so notifications are only ever delivered to the authenticated owner.
